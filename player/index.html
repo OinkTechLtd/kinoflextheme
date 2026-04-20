@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KinoFlex — Плеер</title>
+<link rel="stylesheet" href="../assets/css/shared.css">
+<style>
+/* Player-specific: fullscreen layout */
+html, body { overflow: hidden; height: 100%; }
+
+/* ── TOPBAR ── */
+#topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 500;
+  background: var(--surf); border-bottom: 1px solid var(--brd);
+  padding: 0 10px; min-height: 48px;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.logo-sm {
+  font-family: 'Bebas Neue', sans-serif; font-size: 18px;
+  color: var(--red); letter-spacing: 3px; text-decoration: none; flex-shrink: 0;
+}
+.logo-sm span { color: var(--gold); }
+.tb-sep { width: 1px; height: 20px; background: var(--brd); flex-shrink: 0; }
+.ctl { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.ctl-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; white-space: nowrap; }
+
+select.kfs {
+  background: var(--surf2); border: 1px solid var(--brd); color: var(--txt);
+  padding: 3px 20px 3px 8px; border-radius: 5px; font-size: 12px;
+  font-family: inherit; outline: none; cursor: pointer; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%238080a0'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 5px center;
+  transition: border-color .2s; min-width: 56px;
+}
+select.kfs:hover { border-color: var(--red); }
+
+.tbtn {
+  background: var(--surf2); border: 1px solid var(--brd); color: var(--txt);
+  padding: 3px 9px; border-radius: 5px; font-size: 11px; cursor: pointer;
+  white-space: nowrap; transition: all .15s; font-family: inherit;
+}
+.tbtn:hover { border-color: var(--red); color: var(--red); }
+.tbtn.on { background: var(--red); border-color: var(--red); color: #fff; }
+
+/* Source chips */
+.srcs-row { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+.sc {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border-radius: 12px; border: 1px solid var(--brd);
+  font-size: 11px; cursor: pointer; transition: all .15s; background: var(--surf2);
+  white-space: nowrap; color: var(--txt);
+}
+.sc:hover { border-color: var(--red); }
+.sc.on { border-color: var(--red); background: rgba(230,57,70,.2); }
+.sc .dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+.dot-g { background: #4caf50; box-shadow: 0 0 4px #4caf50; }
+.dot-y { background: var(--gold); animation: blnk 1s infinite; }
+.dot-r { background: var(--red); }
+@keyframes blnk { 0%,100%{opacity:1}50%{opacity:.2} }
+
+/* ── EPISODE PANEL ── */
+#epPanel {
+  position: fixed; top: 48px; left: 0; right: 0; z-index: 490;
+  background: var(--surf); border-bottom: 1px solid var(--brd);
+  padding: 8px 12px; display: none; max-height: 45vh; overflow-y: auto;
+}
+#epPanel.open { display: block; }
+.ep-grid { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.ep-btn {
+  width: 36px; height: 36px; background: var(--surf2); border: 1px solid var(--brd);
+  color: var(--txt); border-radius: 5px; font-size: 11px; cursor: pointer;
+  transition: all .15s; font-family: inherit; display: flex; align-items: center; justify-content: center;
+}
+.ep-btn:hover { border-color: var(--red); color: var(--red); }
+.ep-btn.on { background: var(--red); border-color: var(--red); color: #fff; }
+
+/* ── MAIN PLAYER AREA ── */
+#playerArea {
+  position: fixed; left: 0; right: 0; bottom: 28px; top: 48px;
+  background: #000; transition: top .2s;
+}
+#playerArea.ep-open { top: calc(48px + var(--ep-panel-h, 120px)); }
+
+#playerFrame { width: 100%; height: 100%; border: none; display: none; }
+#cdnContainer { width: 100%; height: 100%; display: none; background: #000; }
+#cdnContainer video-player { display: block; width: 100%; height: 100%; }
+
+/* Search result overlay (VK/Rutube/YouTube) */
+#searchOverlay {
+  position: absolute; inset: 0; background: var(--surf);
+  display: none; flex-direction: column; align-items: center; justify-content: center;
+  gap: 16px; padding: 24px;
+}
+#searchOverlay.show { display: flex; }
+.so-title { font-family: 'Bebas Neue', sans-serif; font-size: 24px; letter-spacing: 3px; }
+.so-sub { color: var(--muted); font-size: 13px; text-align: center; }
+.so-open-btn {
+  background: var(--red); color: #fff; border: none;
+  padding: 12px 28px; border-radius: 7px; font-size: 14px;
+  font-weight: 700; cursor: pointer; font-family: inherit; text-decoration: none;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+
+/* ── AD OVERLAY ── */
+#adOverlay {
+  position: absolute; inset: 0; z-index: 600;
+  background: #000; display: none;
+  flex-direction: column; align-items: stretch;
+}
+#adOverlay.show { display: flex; }
+#adVideo { width: 100%; flex: 1; min-height: 0; object-fit: contain; background: #000; }
+#adFallback {
+  width: 100%; flex: 1; display: none; align-items: center; justify-content: center;
+  background: linear-gradient(135deg,#10101a,#181826); flex-direction: column; gap: 14px;
+}
+#adFallback.show { display: flex; }
+#adFallback .ad-msg { color: var(--muted); font-size: 13px; }
+.ad-tag-label {
+  position: absolute; top: 8px; left: 8px; z-index: 610;
+  background: rgba(230,57,70,.9); color: #fff;
+  padding: 2px 8px; border-radius: 3px; font-size: 10px; letter-spacing: 1px; text-transform: uppercase;
+}
+.ad-controls {
+  position: absolute; bottom: 44px; right: 12px; z-index: 610;
+  display: flex; align-items: center; gap: 8px;
+}
+#adTimerBox {
+  background: rgba(0,0,0,.75); color: #fff;
+  padding: 5px 12px; border-radius: 4px; font-size: 12px;
+}
+#adSkipBtn {
+  background: var(--red); color: #fff; border: none;
+  padding: 5px 14px; border-radius: 4px; font-size: 12px;
+  cursor: pointer; display: none; font-family: inherit; transition: background .2s;
+}
+#adSkipBtn.show { display: block; }
+#adSkipBtn:hover { background: var(--red2); }
+
+/* ── SPINNER / ERROR ── */
+#spinLayer, #errLayer {
+  position: absolute; inset: 0; z-index: 200; background: #000;
+  display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+}
+.spin { width: 40px; height: 40px; border: 3px solid var(--brd); border-top-color: var(--red); border-radius: 50%; animation: rot .7s linear infinite; }
+@keyframes rot { to { transform: rotate(360deg); } }
+.spin-txt { color: var(--muted); font-size: 12px; }
+.err-ico { font-size: 40px; }
+.err-title { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 2px; }
+.err-sub { color: var(--muted); font-size: 13px; text-align: center; }
+.err-next { background: var(--red); color: #fff; border: none; padding: 8px 20px; border-radius: 5px; cursor: pointer; font-size: 13px; font-family: inherit; }
+
+/* ── BOTTOM INFO ── */
+#botbar {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 500;
+  background: var(--surf); border-top: 1px solid var(--brd);
+  padding: 0 12px; height: 28px;
+  display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted);
+}
+.qb { background: var(--gold); color: #000; padding: 1px 6px; border-radius: 3px; font-weight: 700; font-size: 10px; }
+.kfb { margin-left: auto; font-family: 'Bebas Neue', sans-serif; font-size: 14px; letter-spacing: 2px; color: var(--red); }
+</style>
+</head>
+<body>
+
+<!-- ── TOP CONTROL BAR ── -->
+<div id="topbar">
+  <a href="../landing/index.html" class="logo-sm">Kino<span>Flex</span></a>
+  <div class="tb-sep"></div>
+
+  <!-- Сезон (скрыт для фильмов) -->
+  <div class="ctl" id="seasonCtl">
+    <span class="ctl-lbl">Сезон</span>
+    <select class="kfs" id="selSeason"></select>
+  </div>
+
+  <!-- Серия (скрыта для фильмов) -->
+  <div class="ctl" id="episodeCtl">
+    <span class="ctl-lbl">Серия</span>
+    <select class="kfs" id="selEpisode"></select>
+  </div>
+
+  <div class="tb-sep" id="sepSeries"></div>
+
+  <!-- Озвучка -->
+  <div class="ctl">
+    <span class="ctl-lbl">Озвучка</span>
+    <button class="tbtn" data-tr="multi"  onclick="setTr(this)">Многоголосый</button>
+    <button class="tbtn" data-tr="orig"   onclick="setTr(this)">Оригинал</button>
+    <button class="tbtn" data-tr="sub"    onclick="setTr(this)">Субтитры</button>
+  </div>
+
+  <div class="tb-sep"></div>
+
+  <!-- Источники -->
+  <div class="ctl">
+    <span class="ctl-lbl">Источник</span>
+    <div class="srcs-row" id="srcsRow"><!-- filled by JS --></div>
+  </div>
+
+  <div class="tb-sep" id="sepEp"></div>
+  <!-- Все серии (только для сериалов) -->
+  <button class="tbtn" id="btnEpPanel" onclick="toggleEpPanel()" style="display:none">📋 Серии</button>
+</div>
+
+<!-- ── EPISODE PANEL ── -->
+<div id="epPanel">
+  <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px">
+    Сезон <span id="epPanelSeason">1</span> — все серии
+  </div>
+  <div class="ep-grid" id="epGrid"></div>
+</div>
+
+<!-- ── PLAYER AREA ── -->
+<div id="playerArea">
+
+  <!-- AD OVERLAY -->
+  <div id="adOverlay">
+    <span class="ad-tag-label">Реклама</span>
+    <video id="adVideo" playsinline muted></video>
+    <div id="adFallback">
+      <div class="ad-msg">Реклама загружается...</div>
+    </div>
+    <div class="ad-controls">
+      <div id="adTimerBox">Реклама: <b id="adSec">15</b> сек</div>
+      <button id="adSkipBtn" onclick="KFAd.skip()">Пропустить ›</button>
+    </div>
+  </div>
+
+  <!-- SPINNER -->
+  <div id="spinLayer" style="display:none">
+    <div class="spin"></div>
+    <div class="spin-txt" id="spinTxt">Загрузка...</div>
+  </div>
+
+  <!-- ERROR -->
+  <div id="errLayer" style="display:none">
+    <div class="err-ico">⚡</div>
+    <div class="err-title">Источник недоступен</div>
+    <div class="err-sub">Попробуйте другой источник</div>
+    <button class="err-next" onclick="tryNext()">Следующий источник →</button>
+  </div>
+
+  <!-- MAIN IFRAME -->
+  <iframe id="playerFrame" allowfullscreen allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe>
+
+  <!-- CDNVideoHub -->
+  <div id="cdnContainer"></div>
+
+  <!-- SEARCH RESULT (VK/Rutube/YouTube) -->
+  <div id="searchOverlay">
+    <div class="so-title" id="soTitle">Поиск видео</div>
+    <div class="so-sub" id="soSub">Открыть поиск на платформе</div>
+    <a id="soLink" class="so-open-btn" href="#" target="_blank" rel="noopener">↗ Открыть поиск</a>
+    <div style="color:var(--muted);font-size:11px">Выберите нужное видео и смотрите напрямую</div>
+  </div>
+</div>
+
+<!-- ── BOTTOM INFO BAR ── -->
+<div id="botbar">
+  <span class="qb">HD</span>
+  <span id="botTitle">—</span>
+  <span>•</span>
+  <span id="botSrc">—</span>
+  <span>•</span>
+  <span id="botEp">—</span>
+  <span class="kfb">KINOFLEX</span>
+</div>
+
+<script src="../assets/js/config.js"></script>
+<script src="../assets/js/state.js"></script>
+<script src="../assets/js/vast.js"></script>
+<script>
+// ════════════════════════════════════════════════════════════
+//  KinoFlex Player — Main Logic
+// ════════════════════════════════════════════════════════════
+
+// ── STATE ──────────────────────────────────────────────────
+let ST = {
+  kpId: null,
+  type: 'movie',   // 'movie' | 'series'
+  title: '',
+  year: '',
+  season: 1,
+  episode: 1,
+  source: KF.sources[0].id,
+  translation: 'multi',
+  adDone: false,
+  totalSeasons: 4,
+  episodesMap: {},  // { 1: 16, 2: 20, ... }
+};
+
+const SOURCE_ORDER = KF.sources.map(s => s.id);
+const SOURCE_MAP   = Object.fromEntries(KF.sources.map(s => [s.id, s]));
+
+// ── INIT ──────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', async () => {
+  const url = KFState.fromUrl();
+
+  // Параметры из URL
+  ST.kpId  = url.kpId;
+  ST.type  = url.type || 'movie';
+  ST.title = decodeURIComponent(url.title || '');
+  ST.year  = url.year || '';
+
+  // Восстановить сохранённое состояние
+  if (ST.kpId) {
+    const saved = KFState.load(ST.kpId);
+    ST.source      = url.source      || saved.source;
+    ST.translation = saved.translation;
+    ST.season      = url.season      || saved.season  || 1;
+    ST.episode     = url.episode     || saved.episode || 1;
+  }
+
+  // Построить UI
+  buildSourceChips();
+  applyTranslationBtn();
+
+  if (ST.type === 'series') {
+    document.getElementById('seasonCtl').style.display = 'flex';
+    document.getElementById('episodeCtl').style.display = 'flex';
+    document.getElementById('sepSeries').style.display = 'block';
+    document.getElementById('btnEpPanel').style.display = 'block';
+    document.getElementById('sepEp').style.display = 'block';
+    await fetchSeriesInfo();
+    buildSeasonSelect();
+    buildEpisodeSelect();
+    buildEpGrid();
+  } else {
+    document.getElementById('seasonCtl').style.display = 'none';
+    document.getElementById('episodeCtl').style.display = 'none';
+    document.getElementById('sepSeries').style.display = 'none';
+    document.getElementById('btnEpPanel').style.display = 'none';
+    document.getElementById('sepEp').style.display = 'none';
+  }
+
+  updateBottomBar();
+  document.title = ST.title ? `KinoFlex — ${ST.title}` : 'KinoFlex';
+
+  // Реклама → потом плеер
+  KFAd.init();
+  KFAd.run(() => {
+    ST.adDone = true;
+    loadPlayer();
+  });
+});
+
+// ── FETCH SERIES INFO from KP API ─────────────────────────
+async function fetchSeriesInfo() {
+  if (!ST.kpId) {
+    // Дефолт
+    ST.totalSeasons = 4;
+    ST.episodesMap = { 1:16, 2:16, 3:20, 4:16 };
+    return;
+  }
+  try {
+    const res = await fetch(
+      `https://kinopoiskapiunofficial.tech/api/v2.2/films/${ST.kpId}/seasons`,
+      { headers: { 'X-API-KEY': KF.kpApiKey, 'Content-Type': 'application/json' } }
+    );
+    const data = await res.json();
+    if (data.items && data.items.length) {
+      ST.totalSeasons = data.items.length;
+      data.items.forEach(s => {
+        ST.episodesMap[s.number] = s.episodes ? s.episodes.length : 16;
+      });
+    } else {
+      throw new Error('no data');
+    }
+  } catch(e) {
+    // Fallback
+    ST.totalSeasons = 4;
+    ST.episodesMap = { 1:16, 2:16, 3:20, 4:16 };
+  }
+}
+
+// ── BUILD UI ───────────────────────────────────────────────
+function buildSourceChips() {
+  const row = document.getElementById('srcsRow');
+  row.innerHTML = '';
+  KF.sources.forEach(src => {
+    const div = document.createElement('div');
+    div.className = 'sc' + (src.id === ST.source ? ' on' : '');
+    div.dataset.src = src.id;
+    div.onclick = () => switchSource(src.id);
+    const dotClass = src.type === 'search' ? 'dot dot-y' : 'dot dot-g';
+    div.innerHTML = `<span class="${dotClass}"></span>${src.label}`;
+    row.appendChild(div);
+  });
+}
+
+function buildSeasonSelect() {
+  const sel = document.getElementById('selSeason');
+  sel.innerHTML = '';
+  for (let i = 1; i <= ST.totalSeasons; i++) {
+    const o = new Option(i, i);
+    if (i === ST.season) o.selected = true;
+    sel.appendChild(o);
+  }
+  sel.onchange = () => {
+    ST.season = parseInt(sel.value);
+    ST.episode = 1;
+    saveState();
+    buildEpisodeSelect();
+    buildEpGrid();
+    if (ST.adDone) loadPlayer();
+  };
+}
+
+function buildEpisodeSelect() {
+  const sel = document.getElementById('selEpisode');
+  const count = ST.episodesMap[ST.season] || 16;
+  sel.innerHTML = '';
+  for (let i = 1; i <= count; i++) {
+    const o = new Option(i, i);
+    if (i === ST.episode) o.selected = true;
+    sel.appendChild(o);
+  }
+  sel.onchange = () => {
+    ST.episode = parseInt(sel.value);
+    saveState();
+    highlightEpBtn();
+    if (ST.adDone) loadPlayer();
+  };
+}
+
+function buildEpGrid() {
+  const grid = document.getElementById('epGrid');
+  const count = ST.episodesMap[ST.season] || 16;
+  document.getElementById('epPanelSeason').textContent = ST.season;
+  grid.innerHTML = '';
+  for (let i = 1; i <= count; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'ep-btn' + (i === ST.episode ? ' on' : '');
+    btn.textContent = i;
+    btn.dataset.ep = i;
+    btn.onclick = () => selectEp(i);
+    grid.appendChild(btn);
+  }
+}
+
+function highlightEpBtn() {
+  document.querySelectorAll('.ep-btn').forEach(b => {
+    b.classList.toggle('on', parseInt(b.dataset.ep) === ST.episode);
+  });
+}
+
+function applyTranslationBtn() {
+  document.querySelectorAll('[data-tr]').forEach(b => {
+    b.classList.toggle('on', b.dataset.tr === ST.translation);
+  });
+}
+
+// ── PLAYER LOGIC ──────────────────────────────────────────
+function loadPlayer() {
+  const src = SOURCE_MAP[ST.source];
+  if (!src) return;
+
+  hideAllLayers();
+
+  // Показываем спиннер
+  showSpinner(`Загрузка: ${src.label}...`);
+
+  if (src.type === 'cdnvh') {
+    loadCDNVideoHub(src);
+  } else if (src.type === 'search') {
+    loadSearchOverlay(src);
+  } else {
+    loadIframe(src);
+  }
+
+  updateBottomBar();
+  saveState();
+}
+
+function loadIframe(src) {
+  const frame = document.getElementById('playerFrame');
+  const kp = ST.kpId || '464963';
+  const s  = ST.season;
+  const e  = ST.episode;
+
+  let url = src.url(kp, s, e);
+
+  // Добавить параметр озвучки где поддерживается
+  const trParam = ST.translation === 'multi' ? '' : `&translate=${ST.translation}`;
+  if (trParam) url += trParam;
+
+  frame.src = url;
+  frame.style.display = 'block';
+
+  frame.onload = () => hideSpinner();
+
+  // Timeout fallback
+  const tid = setTimeout(() => hideSpinner(), 9000);
+  frame.onload = () => { clearTimeout(tid); hideSpinner(); };
+}
+
+function loadCDNVideoHub(src) {
+  const container = document.getElementById('cdnContainer');
+  container.innerHTML = '';
+  container.style.display = 'block';
+
+  // Удалить предыдущий плеер
+  const old = document.getElementById('_cdnplayer');
+  if (old) old.remove();
+
+  const vp = document.createElement('video-player');
+  vp.id = '_cdnplayer';
+  vp.setAttribute('data-publisher-id', src.publisherId);
+  vp.setAttribute('data-title-id', ST.kpId || '464963');
+  vp.setAttribute('data-aggregator', 'kp');
+  container.appendChild(vp);
+
+  // Загрузить скрипт один раз
+  if (!document.querySelector('script[data-cdnvh]')) {
+    const sc = document.createElement('script');
+    sc.src = 'https://player.cdnvideohub.com/s2/stable/video-player.umd.js';
+    sc.async = true;
+    sc.dataset.cdnvh = '1';
+    sc.onload = () => hideSpinner();
+    sc.onerror = () => { hideSpinner(); showError(); };
+    document.head.appendChild(sc);
+  } else {
+    setTimeout(() => hideSpinner(), 1500);
+  }
+}
+
+function loadSearchOverlay(src) {
+  const so = document.getElementById('searchOverlay');
+  const engine = KF.searchEngines[src.engine];
+  if (!engine) { showError(); return; }
+
+  const url = engine(ST.title || 'фильм', ST.year || '');
+  const names = { vk: 'ВКонтакте', rutube: 'Rutube', youtube: 'YouTube' };
+  const name  = names[src.engine] || src.label;
+
+  document.getElementById('soTitle').textContent = `Поиск на ${name}`;
+  document.getElementById('soSub').textContent   =
+    ST.title ? `"${ST.title}" — выберите видео на платформе` : 'Введите название в поиске';
+  document.getElementById('soLink').href = url;
+  document.getElementById('soLink').textContent = `↗ Открыть ${name}`;
+
+  so.classList.add('show');
+  hideSpinner();
+}
+
+// ── CONTROLS ──────────────────────────────────────────────
+function switchSource(id) {
+  ST.source = id;
+  saveState();
+  document.querySelectorAll('.sc').forEach(c => c.classList.toggle('on', c.dataset.src === id));
+  if (ST.adDone) loadPlayer();
+}
+
+function setTr(btn) {
+  ST.translation = btn.dataset.tr;
+  saveState();
+  applyTranslationBtn();
+  if (ST.adDone) loadPlayer();
+}
+
+function selectEp(ep) {
+  ST.episode = ep;
+  document.getElementById('selEpisode').value = ep;
+  saveState();
+  highlightEpBtn();
+  if (ST.adDone) loadPlayer();
+}
+
+function toggleEpPanel() {
+  const panel = document.getElementById('epPanel');
+  panel.classList.toggle('open');
+  const area = document.getElementById('playerArea');
+  if (panel.classList.contains('open')) {
+    const h = panel.offsetHeight;
+    document.documentElement.style.setProperty('--ep-panel-h', h + 'px');
+    area.style.top = (48 + h) + 'px';
+  } else {
+    area.style.top = '48px';
+  }
+}
+
+function tryNext() {
+  const idx = SOURCE_ORDER.indexOf(ST.source);
+  ST.source = SOURCE_ORDER[(idx + 1) % SOURCE_ORDER.length];
+  document.querySelectorAll('.sc').forEach(c => c.classList.toggle('on', c.dataset.src === ST.source));
+  saveState();
+  loadPlayer();
+}
+
+// ── HELPERS ──────────────────────────────────────────────
+function hideAllLayers() {
+  document.getElementById('playerFrame').style.display = 'none';
+  document.getElementById('cdnContainer').style.display = 'none';
+  document.getElementById('cdnContainer').innerHTML = '';
+  document.getElementById('searchOverlay').classList.remove('show');
+  document.getElementById('playerFrame').src = '';
+}
+
+function showSpinner(txt) {
+  const l = document.getElementById('spinLayer');
+  document.getElementById('spinTxt').textContent = txt || 'Загрузка...';
+  l.style.display = 'flex';
+  document.getElementById('errLayer').style.display = 'none';
+}
+
+function hideSpinner() {
+  document.getElementById('spinLayer').style.display = 'none';
+}
+
+function showError() {
+  hideSpinner();
+  document.getElementById('errLayer').style.display = 'flex';
+}
+
+function updateBottomBar() {
+  const src = SOURCE_MAP[ST.source];
+  document.getElementById('botTitle').textContent = ST.title || '—';
+  document.getElementById('botSrc').textContent   = src ? `Источник: ${src.label}` : '—';
+  document.getElementById('botEp').textContent    =
+    ST.type === 'series' ? `S${ST.season}E${ST.episode}` : 'Фильм';
+}
+
+function saveState() {
+  if (ST.kpId) {
+    KFState.save(ST.kpId, {
+      source:      ST.source,
+      translation: ST.translation,
+      season:      ST.season,
+      episode:     ST.episode,
+    });
+  }
+}
+
+// ── AD OVERRIDE (patch timer display) ─────────────────────
+const _origRun = KFAd.run.bind(KFAd);
+KFAd.run = function(cb) {
+  // Patch: show adOverlay before run
+  if (KF.ad.enabled) {
+    document.getElementById('adOverlay').style.display = 'flex';
+    // Patch timer text to use our element
+    const origStart = KFAd._startTimer.bind(KFAd);
+    KFAd._startTimer = function() {
+      let secs = KF.ad.maxDuration || 30;
+      const secEl   = document.getElementById('adSec');
+      const skipBtn = document.getElementById('adSkipBtn');
+      if (secEl) secEl.textContent = secs;
+      if (skipBtn) skipBtn.style.display = 'none';
+      this._interval = setInterval(() => {
+        secs--;
+        if (secEl) secEl.textContent = secs;
+        if (secs <= (KF.ad.maxDuration - KF.ad.skipAfter)) {
+          if (skipBtn) skipBtn.classList.add('show');
+        }
+        if (secs <= 0) this.skip();
+      }, 1000);
+    };
+  }
+  _origRun(cb);
+};
+</script>
+</body>
+</html>

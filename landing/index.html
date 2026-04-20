@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KinoFlex — Видеобалансер. Один скрипт — все источники</title>
+<meta name="description" content="KinoFlex — профессиональный видеобалансер. Подключение одним скриптом. VK, Rutube, YouTube, CDNvideoHub и другие.">
+<link rel="stylesheet" href="../assets/css/shared.css">
+<style>
+body { padding-top:64px; }
+
+/* HERO */
+.hero { min-height:88vh; display:flex; align-items:center; justify-content:center; padding:60px 40px 80px; text-align:center; position:relative; overflow:hidden; }
+.hero::after { content:''; position:absolute; inset:0; pointer-events:none; background: radial-gradient(ellipse 90% 60% at 50% 0%, rgba(230,57,70,.18) 0%, transparent 65%), radial-gradient(ellipse 50% 40% at 80% 80%, rgba(255,107,53,.1) 0%, transparent 55%); }
+.hero-inner { position:relative; z-index:1; max-width:920px; }
+.hbadge { display:inline-flex; align-items:center; gap:8px; background:rgba(230,57,70,.13); border:1px solid rgba(230,57,70,.4); color:var(--red); padding:5px 16px; border-radius:20px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:2px; margin-bottom:28px; }
+.hbadge::before { content:''; width:6px; height:6px; background:var(--red); border-radius:50%; animation:hbl 1.5s infinite; }
+@keyframes hbl { 0%,100%{opacity:1}50%{opacity:0} }
+h1 { font-family:'Bebas Neue',sans-serif; font-size:clamp(56px,10vw,120px); line-height:.9; letter-spacing:6px; margin-bottom:24px; }
+h1 .l1 { display:block; color:var(--txt); }
+h1 .l2 { display:block; -webkit-text-fill-color:transparent; -webkit-text-stroke:2px var(--red); }
+.hsub { font-size:clamp(15px,2vw,19px); color:var(--muted); max-width:600px; margin:0 auto 44px; line-height:1.7; }
+.hsub strong { color:var(--txt); }
+.hbtns { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+
+/* STATS */
+.stats { display:grid; grid-template-columns:repeat(4,1fr); background:var(--surf2); border-top:1px solid var(--brd); border-bottom:1px solid var(--brd); }
+.stat { text-align:center; padding:36px 20px; border-right:1px solid var(--brd); }
+.stat:last-child { border:none; }
+.stat-n { font-family:'Bebas Neue',sans-serif; font-size:52px; letter-spacing:2px; color:var(--red); line-height:1; }
+.stat-l { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:1.5px; margin-top:6px; }
+
+/* CODE SECTION */
+.connect-sec { background:var(--surf); border-top:1px solid var(--brd); border-bottom:1px solid var(--brd); padding:80px 40px; }
+.connect-inner { max-width:1100px; margin:0 auto; }
+.connect-grid { display:grid; grid-template-columns:1fr 1fr; gap:60px; align-items:start; margin-top:48px; }
+.connect-steps { display:flex; flex-direction:column; gap:24px; }
+.cstep { display:flex; gap:16px; }
+.cstep-n { font-family:'Bebas Neue',sans-serif; font-size:36px; color:rgba(230,57,70,.3); line-height:1; flex-shrink:0; width:40px; }
+.cstep-body {}
+.cstep-ttl { font-size:16px; font-weight:700; margin-bottom:6px; }
+.cstep-dsc { color:var(--muted); font-size:13px; line-height:1.6; }
+
+/* SOURCES */
+.srcs-sec { padding:80px 40px; }
+.srcs-inner { max-width:1200px; margin:0 auto; }
+.srcs-grid { display:flex; flex-wrap:wrap; gap:10px; margin-top:44px; }
+.src-pill { display:flex; align-items:center; gap:8px; background:var(--surf); border:1px solid var(--brd); border-radius:10px; padding:12px 20px; font-size:14px; font-weight:600; transition:border-color .2s; cursor:default; }
+.src-pill:hover { border-color:var(--red); }
+.src-dot { width:7px; height:7px; border-radius:50%; }
+.src-dot.g { background:var(--green); box-shadow:0 0 5px var(--green); }
+.src-dot.y { background:var(--gold); box-shadow:0 0 5px var(--gold); }
+
+/* FEATURES */
+.feats { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:20px; margin-top:52px; }
+.feat { background:var(--surf); border:1px solid var(--brd); border-radius:14px; padding:28px; transition:border-color .3s; }
+.feat:hover { border-color:rgba(230,57,70,.5); }
+.feat-ico { font-size:26px; margin-bottom:14px; }
+.feat-ttl { font-size:16px; font-weight:700; margin-bottom:8px; }
+.feat-dsc { color:var(--muted); font-size:13px; line-height:1.6; }
+
+/* MONO */
+.mono-sec { padding:90px 40px; background:linear-gradient(180deg,var(--bg),rgba(230,57,70,.04),var(--bg)); }
+.mono-inner { max-width:1200px; margin:0 auto; display:grid; grid-template-columns:1fr 1fr; gap:72px; align-items:center; }
+.mono-table { background:var(--surf); border:1px solid var(--brd); border-radius:18px; padding:28px; }
+.mrow { display:flex; justify-content:space-between; align-items:center; padding:11px 0; border-bottom:1px solid var(--brd); font-size:13px; }
+.mrow:last-child { border:none; }
+.ml { color:var(--muted); }
+.mv { font-weight:700; }
+.mv.g { color:var(--green); }
+.mv.gd { color:var(--gold); }
+
+/* CTA */
+.cta-sec { padding:90px 40px; text-align:center; position:relative; overflow:hidden; }
+.cta-sec::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse 70% 60% at 50% 50%, rgba(230,57,70,.1) 0%, transparent 70%); pointer-events:none; }
+.cta-inner { position:relative; z-index:1; max-width:680px; margin:0 auto; }
+.cta-ttl { font-family:'Bebas Neue',sans-serif; font-size:clamp(44px,7vw,80px); letter-spacing:4px; margin-bottom:18px; }
+.cta-sub { color:var(--muted); font-size:15px; margin-bottom:44px; line-height:1.6; }
+.cta-btns { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+
+/* SEARCH on landing */
+.demo-sec { background:var(--surf); border-top:1px solid var(--brd); border-bottom:1px solid var(--brd); padding:60px 40px; }
+.demo-inner { max-width:900px; margin:0 auto; }
+.demo-search { display:flex; gap:10px; margin:24px 0 16px; }
+.demo-search input { flex:1; background:var(--surf2); border:1px solid var(--brd); color:var(--txt); padding:12px 16px; border-radius:7px; font-size:14px; font-family:inherit; outline:none; transition:border-color .2s; }
+.demo-search input:focus { border-color:var(--red); }
+.demo-search button { background:var(--red); color:#fff; border:none; padding:12px 24px; border-radius:7px; font-size:13px; font-weight:700; cursor:pointer; font-family:inherit; transition:background .2s; }
+.demo-search button:hover { background:var(--red2); }
+#demoResults { margin-top:12px; }
+.film-card { display:flex; gap:12px; padding:10px; border-radius:7px; background:var(--surf2); border:1px solid var(--brd); cursor:pointer; transition:border-color .2s; margin-bottom:7px; }
+.film-card:hover { border-color:var(--red); }
+.film-card img { width:48px; height:70px; object-fit:cover; border-radius:4px; flex-shrink:0; }
+.fc-ttl { font-weight:700; font-size:13px; margin-bottom:3px; }
+.fc-meta { color:var(--muted); font-size:11px; }
+.fc-badge { display:inline-block; font-size:9px; font-weight:700; text-transform:uppercase; padding:2px 6px; border-radius:2px; margin-top:3px; }
+.fc-badge.m { background:rgba(230,57,70,.2); color:var(--red); }
+.fc-badge.s { background:rgba(255,214,10,.15); color:var(--gold); }
+#demoPlayer { margin-top:24px; }
+
+@media(max-width:900px){
+  .hero{padding:40px 20px 60px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .stat{border-bottom:1px solid var(--brd)}
+  .connect-grid{grid-template-columns:1fr;gap:40px}
+  .mono-inner{grid-template-columns:1fr;gap:40px}
+  .connect-sec,.srcs-sec,.mono-sec,.cta-sec,.demo-sec{padding:60px 20px}
+}
+</style>
+</head>
+<body>
+
+<nav class="kf-nav" id="kf-nav"></nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hbadge">🔥 JS Embed — как CDNvideoHub</div>
+    <h1>
+      <span class="l1">ОДИН СКРИПТ —</span>
+      <span class="l2">ВСЕ ИСТОЧНИКИ</span>
+    </h1>
+    <p class="hsub">
+      KinoFlex работает как <strong>CDNvideoHub</strong>: вставьте один тег <code style="color:var(--red)">&lt;script&gt;</code> на сайт — и плеер с 12 источниками, VAST-рекламой и сохранением прогресса готов.
+    </p>
+    <div class="hbtns">
+      <a href="#connect" class="btn-r">⚡ Подключить за 2 минуты</a>
+      <a href="../partner/index.html" class="btn-o">💰 Партнёрам</a>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats">
+  <div class="stat"><div class="stat-n">12+</div><div class="stat-l">Источников</div></div>
+  <div class="stat"><div class="stat-n">1</div><div class="stat-l">Скрипт на сайт</div></div>
+  <div class="stat"><div class="stat-n">HD</div><div class="stat-l">Качество</div></div>
+  <div class="stat"><div class="stat-n">∞</div><div class="stat-l">Фильмов</div></div>
+</div>
+
+<!-- CONNECT / CODE -->
+<div class="connect-sec" id="connect">
+  <div class="connect-inner">
+    <div class="s-tag">// подключение</div>
+    <div class="s-title">КАК ПОДКЛЮЧИТЬ<br>НА СВОЙ САЙТ</div>
+
+    <div class="connect-grid">
+      <div class="connect-steps">
+        <div class="cstep">
+          <div class="cstep-n">01</div>
+          <div class="cstep-body">
+            <div class="cstep-ttl">Добавьте контейнер</div>
+            <div class="cstep-dsc">Вставьте div с классом <code style="color:var(--red)">kinoflex-player</code> и атрибутами на странице с фильмом.</div>
+          </div>
+        </div>
+        <div class="cstep">
+          <div class="cstep-n">02</div>
+          <div class="cstep-body">
+            <div class="cstep-ttl">Подключите скрипт</div>
+            <div class="cstep-dsc">Один тег <code style="color:var(--red)">&lt;script&gt;</code> с вашим publisher-id — и плеер отрисуется автоматически.</div>
+          </div>
+        </div>
+        <div class="cstep">
+          <div class="cstep-n">03</div>
+          <div class="cstep-body">
+            <div class="cstep-ttl">Готово</div>
+            <div class="cstep-dsc">Плеер отображает кнопки источников, сезон/серию для сериалов, VAST-рекламу и сохраняет выбор пользователя.</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:1px">// Фильм</div>
+        <div class="code-block"><span class="c">&lt;!-- 1. Контейнер --&gt;</span>
+&lt;div class="kinoflex-player"
+     data-kp-id="<span style="color:var(--gold)">464963</span>"
+     data-type="<span style="color:var(--gold)">movie</span>"
+     data-title="<span style="color:var(--gold)">Интерстеллар</span>"
+     data-year="<span style="color:var(--gold)">2014</span>"
+     data-height="<span style="color:var(--gold)">550</span>"&gt;
+&lt;/div&gt;
+
+<span class="c">&lt;!-- 2. Скрипт (один раз на странице) --&gt;</span>
+&lt;script
+  src="https://kinoflex.tatnet.app/embed/player.js"
+  data-publisher-id="<span style="color:var(--gold)">ВАШ_ID</span>"&gt;
+&lt;/script&gt;</div>
+
+        <div style="font-size:12px;color:var(--muted);margin:18px 0 10px;text-transform:uppercase;letter-spacing:1px">// Сериал</div>
+        <div class="code-block">&lt;div class="kinoflex-player"
+     data-kp-id="<span style="color:var(--gold)">77184</span>"
+     data-type="<span style="color:var(--gold)">series</span>"
+     data-title="<span style="color:var(--gold)">Игра престолов</span>"
+     data-year="<span style="color:var(--gold)">2011</span>"
+     data-height="<span style="color:var(--gold)">560</span>"&gt;
+&lt;/div&gt;
+
+&lt;script
+  src="https://kinoflex.tatnet.app/embed/player.js"
+  data-publisher-id="<span style="color:var(--gold)">ВАШ_ID</span>"&gt;
+&lt;/script&gt;</div>
+
+        <div style="font-size:12px;color:var(--muted);margin:18px 0 10px;text-transform:uppercase;letter-spacing:1px">// Параметры data-атрибутов</div>
+        <div class="code-block"><span class="c">data-kp-id</span>     — ID Кинопоиска (обязательно)
+<span class="c">data-type</span>      — "movie" или "series"
+<span class="c">data-title</span>     — название (для поиска VK/YT)
+<span class="c">data-year</span>      — год выхода
+<span class="c">data-height</span>    — высота плеера (px, по умолч. 500)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DEMO -->
+<div class="demo-sec" id="demo">
+  <div class="demo-inner">
+    <div class="s-tag">// демо</div>
+    <div class="s-title" style="margin-bottom:8px">НАЙТИ И СМОТРЕТЬ</div>
+    <p class="s-sub">Поиск работает через Kinopoisk API — нажмите на фильм, увидите живой плеер.</p>
+    <div class="demo-search">
+      <input type="text" id="demoInput" placeholder="Введите название фильма или сериала...">
+      <button onclick="doSearch()">Найти</button>
+    </div>
+    <div id="demoResults"></div>
+    <div id="demoPlayer"></div>
+  </div>
+</div>
+
+<!-- SOURCES -->
+<div class="srcs-sec" id="sources">
+  <div class="srcs-inner">
+    <div class="s-tag">// источники</div>
+    <div class="s-title" style="margin-bottom:10px">12 ИСТОЧНИКОВ<br>В ОДНОМ ПЛЕЕРЕ</div>
+    <p class="s-sub" style="margin-top:10px">Авто-балансировка: если один источник недоступен — переключается на следующий.</p>
+    <div class="srcs-grid">
+      <div class="src-pill"><span class="src-dot g"></span>Namy.ws</div>
+      <div class="src-pill"><span class="src-dot g"></span>Atomics.ws</div>
+      <div class="src-pill"><span class="src-dot g"></span>Marts.ws</div>
+      <div class="src-pill"><span class="src-dot g"></span>Domem.ws</div>
+      <div class="src-pill"><span class="src-dot g"></span>Obrut.show</div>
+      <div class="src-pill"><span class="src-dot g"></span>Embess.ws</div>
+      <div class="src-pill"><span class="src-dot g"></span>Lutube</div>
+      <div class="src-pill"><span class="src-dot g"></span>PlVideo</div>
+      <div class="src-pill"><span class="src-dot g"></span>CDNvideoHub</div>
+      <div class="src-pill"><span class="src-dot y"></span>ВКонтакте</div>
+      <div class="src-pill"><span class="src-dot y"></span>Rutube</div>
+      <div class="src-pill"><span class="src-dot y"></span>YouTube</div>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section class="section">
+  <div class="s-tag">// возможности</div>
+  <div class="s-title" style="margin-bottom:12px">ЧТО УМЕЕТ<br>KINOFLEX</div>
+  <div class="feats">
+    <div class="feat"><div class="feat-ico">📦</div><div class="feat-ttl">JS-embed как CDNvideoHub</div><div class="feat-dsc">Один скрипт-тег — плеер рендерится на любом сайте без iframe и без отдельного домена.</div></div>
+    <div class="feat"><div class="feat-ico">💾</div><div class="feat-ttl">Сохранение прогресса</div><div class="feat-dsc">Источник, озвучка, сезон, серия — запоминаются в localStorage для каждого фильма отдельно.</div></div>
+    <div class="feat"><div class="feat-ico">📢</div><div class="feat-ttl">VAST-реклама Clickadilla</div><div class="feat-dsc">Видео-преролл с автопарсингом VAST XML. Кнопка «Пропустить» через 5 сек. Заработок с каждого просмотра.</div></div>
+    <div class="feat"><div class="feat-ico">📋</div><div class="feat-ttl">Навигация по сериям</div><div class="feat-dsc">Автоматически подгружает сезоны и серии с KP API. Скрывается для фильмов, отображается для сериалов.</div></div>
+    <div class="feat"><div class="feat-ico">🔄</div><div class="feat-ttl">Автобалансировка</div><div class="feat-dsc">При ошибке источника — кнопка «Следующий» переключает на следующий в списке автоматически.</div></div>
+    <div class="feat"><div class="feat-ico">🔍</div><div class="feat-ttl">Поиск по Kinopoisk API</div><div class="feat-dsc">Лендинг включает живой поиск фильмов — нажмите и плеер запустится прямо на странице.</div></div>
+  </div>
+</section>
+
+<!-- MONO -->
+<div class="mono-sec" id="monetize">
+  <div class="mono-inner">
+    <div>
+      <div class="s-tag">// монетизация</div>
+      <div class="s-title" style="margin-bottom:14px">ЗАРАБАТЫВАЙ<br>НА РЕКЛАМЕ</div>
+      <p class="s-sub" style="margin-bottom:32px">Плеер показывает VAST-рекламу Clickadilla перед каждым видео. Ваш spot_id уже вшит. Зарабатываете вы.</p>
+      <a href="../partner/index.html" class="btn-r">Стать партнёром →</a>
+    </div>
+    <div class="mono-table">
+      <div style="font-family:'Bebas Neue';font-size:15px;letter-spacing:2px;color:var(--muted);margin-bottom:16px">РАСЧЁТ ДОХОДА</div>
+      <div class="mrow"><span class="ml">Уников/сутки</span><span class="mv">10 000</span></div>
+      <div class="mrow"><span class="ml">Показов рекламы</span><span class="mv">30 000</span></div>
+      <div class="mrow"><span class="ml">CPM Clickadilla</span><span class="mv gd">150 ₽</span></div>
+      <div class="mrow"><span class="ml">Доход/сутки</span><span class="mv g" style="font-size:18px">~4 500 ₽</span></div>
+      <div class="mrow"><span class="ml">Доход/месяц</span><span class="mv g" style="font-size:22px">~135 000 ₽</span></div>
+      <div style="color:var(--muted);font-size:11px;margin-top:12px">* Примерный расчёт. Зависит от трафика.</div>
+    </div>
+  </div>
+</div>
+
+<!-- CTA -->
+<div class="cta-sec">
+  <div class="cta-inner">
+    <div class="s-tag">// действуй</div>
+    <div class="cta-ttl">ГОТОВ ПОДКЛЮЧИТЬ?</div>
+    <p class="cta-sub">30 секунд — и KinoFlex работает на вашем сайте. Один скрипт, все источники, реклама автоматически.</p>
+    <div class="cta-btns">
+      <a href="#connect" class="btn-r">⚡ Смотреть код</a>
+      <a href="../partner/index.html" class="btn-g">💰 Партнёрская программа</a>
+    </div>
+  </div>
+</div>
+
+<footer class="kf-foot" id="kf-foot"></footer>
+
+<script src="../assets/js/ui.js"></script>
+<script>
+// Demo search + live player
+document.getElementById('demoInput').addEventListener('keydown', function(e) { if(e.key==='Enter') doSearch(); });
+
+var KP_API = '960dc4e3-9eae-4072-8f0c-98a5ed6c0d2a';
+
+async function doSearch() {
+  var q = document.getElementById('demoInput').value.trim();
+  if (!q) return;
+  var res = document.getElementById('demoResults');
+  res.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:12px">🔍 Поиск...</div>';
+  document.getElementById('demoPlayer').innerHTML = '';
+
+  try {
+    var r = await fetch('https://kinopoiskapiunofficial.tech/api/v2.1/films/search-by-keyword?keyword='+encodeURIComponent(q)+'&page=1',
+      { headers: { 'X-API-KEY': KP_API, 'Content-Type': 'application/json' } });
+    var d = await r.json();
+    var films = d.films || [];
+    if (!films.length) { res.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:12px">Ничего не найдено</div>'; return; }
+
+    res.innerHTML = films.slice(0, 6).map(function(f) {
+      var id = f.filmId, title = f.nameRu || f.nameEn || '—', year = f.year||'', rating = f.rating ? '⭐ '+f.rating : '';
+      var isSeries = (f.type === 'TV_SERIES' || f.type === 'MINI_SERIES');
+      var poster = f.posterUrlPreview || '';
+      return '<div class="film-card" onclick="launchDemo('+id+',\''+title.replace(/'/g,"\\'")+'\',\''+year+'\',\''+( isSeries?'series':'movie')+'\')">' +
+        '<img src="'+poster+'" onerror="this.style.display=\'none\'">' +
+        '<div><div class="fc-ttl">'+title+'</div><div class="fc-meta">'+year+' '+rating+'</div>' +
+        '<span class="fc-badge '+(isSeries?'s':'m')+'">'+(isSeries?'Сериал':'Фильм')+'</span></div></div>';
+    }).join('');
+  } catch(e) {
+    res.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:12px">Ошибка поиска</div>';
+  }
+}
+
+function launchDemo(kpId, title, year, type) {
+  document.getElementById('demoResults').innerHTML = '';
+  var el = document.getElementById('demoPlayer');
+  el.innerHTML = '';
+  var div = document.createElement('div');
+  div.className = 'kinoflex-player';
+  div.setAttribute('data-kp-id', kpId);
+  div.setAttribute('data-type', type);
+  div.setAttribute('data-title', title);
+  div.setAttribute('data-year', year);
+  div.setAttribute('data-height', '520');
+  el.appendChild(div);
+
+  // Load embed script if not yet loaded
+  if (!window.KinoFlex) {
+    var sc = document.createElement('script');
+    sc.src = '../embed/player.js';
+    sc.setAttribute('data-publisher-id', 'demo');
+    document.head.appendChild(sc);
+    sc.onload = function() { if (window.KinoFlex) window.KinoFlex.init(); };
+  } else {
+    window.KinoFlex.build(div);
+  }
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+</script>
+</body>
+</html>
