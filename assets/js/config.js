@@ -10,9 +10,8 @@ const KF = {
   ad: {
     enabled: true,
     vastUrl: 'https://vast.yomeno.xyz/vast?spot_id=1488670',
-    vastUrl: 'https://vast.yomeno.xyz/vast?spot_id=1488671',
-    skipAfter: 59,        // через сколько секунд появляется кнопка "Пропустить"
-    maxDuration: 60,     // максимальная длина преролла (сек)
+    skipAfter: 5,        // через сколько секунд появляется кнопка "Пропустить"
+    maxDuration: 30,     // максимальная длина преролла (сек)
   },
 
   // ── ИСТОЧНИКИ ─────────────────────────────────────────────────
@@ -25,19 +24,12 @@ const KF = {
     { id: 'obrut',     label: 'Obrut',       type: 'iframe',  url: (kp,s,e) => `https://5414e3c9.obrut.show/embed/kDN?kinopoisk_id=${kp}&season=${s}&episode=${e}` },
     { id: 'embess',    label: 'Embess',      type: 'iframe',  url: (kp,s,e) => `https://api.embess.ws/embed/kp/${kp}?season=${s}&episode=${e}` },
     { id: 'cdnvh',     label: 'CDNvideoHub', type: 'cdnvh',   publisherId: '1617' },
-    { id: 'vkpoisk',        label: 'VK Video',    type: 'search',  engine: 'vk' },
-    { id: 'rutubepoisk',    label: 'Rutube',      type: 'search',  engine: 'rutube' },
-    { id: 'youtubepoisk',   label: 'YouTube',     type: 'search',  engine: 'youtube' },
-    { id: 'kinopoisk.one',    label: 'Like',      type: 'iframe',  url: (kp,s,e) => `https://www.kinopoisk.one/film/${kp}?season=${s}&episode=${e}` },
-    { id: 'kinopoisk.cfd',    label: 'Super',      type: 'iframe',  url: (kp,s,e) => `https://www.kinopoisk.cfd/film/${kp}?season=${s}&episode=${e}` },
-    { id: 'kinopoisk.vip',   label: 'VIP',     type: 'iframe',  url: (kp,s,e) => `https://www.kinopoisk.vip/film/${kp}?season=${s}&episode=${e}` },
-    { id: 'kinopoisk.gold',   label: 'GOLD',     type: 'iframe',  url: (kp,s,e) => `https://www.kinopoisk.gold/film/${kp}?season=${s}&episode=${e}` },
-    { id: 'kinopoisk.cx',   label: 'SILVER',     type: 'iframe',  url: (kp,s,e) => `https://www.kinopoisk.cx/film/${kp}?season=${s}&episode=${e}` },
-    { id: 'ggpoisk.cx',   label: 'ProPoisk',     type: 'iframe',  url: (kp,s,e) => `https://www.ggpoisk.ru/film/${kp}?season=${s}&episode=${e}` },
-    { id: 'sspoisk.cx',   label: 'Poisk',     type: 'iframe',  url: (kp,s,e) => `https://www.sspoisk.ru/film/${kp}?season=${s}&episode=${e}` },
-    { id: 'lutube',    label: 'Lutube',      type: 'iframe',  url: (kp,s,e,title, year) => `https://lutube.base44.app/search?q=${kp}?season=${s}&episode=${e}&title=${title}&year=${year}` },
-    { id: 'plvideo',   label: 'PlVideo',     type: 'iframe',  url: (kp,s,e,title, year) => `https://plvideo.base44.app/search?q=${kp}?season=${s}&episode=${e}&title=${title}&year=${year}` },
-    ],
+    { id: 'vk',        label: 'VK Video',    type: 'search',  engine: 'vk' },
+    { id: 'rutube',    label: 'Rutube',      type: 'search',  engine: 'rutube' },
+    { id: 'youtube',   label: 'YouTube',     type: 'search',  engine: 'youtube' },
+    { id: 'lutube',    label: 'Lutube',      type: 'iframe',  url: (kp,s,e) => `https://lutube.base44.app/embed/${kp}?season=${s}&episode=${e}` },
+    { id: 'plvideo',   label: 'PlVideo',     type: 'iframe',  url: (kp,s,e) => `https://plvideo.base44.app/embed/${kp}?season=${s}&episode=${e}` },
+  ],
 
   // ── ПОИСКОВЫЕ URL ДЛЯ VK / RUTUBE / YOUTUBE ──────────────────
   searchEngines: {
